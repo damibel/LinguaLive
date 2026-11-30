@@ -1,21 +1,31 @@
-# LinguaLive Android prototype (v0.1)
+# LinguaLive Android prototype (v0.2)
 
-Starter Android Studio project for a Chinese-to-English live subtitle overlay.
+LinguaLive is an Android prototype for turning spoken Mandarin into English subtitles.
 
-## Current scope
-- Compose starter screen
-- Overlay permission request
-- Demo floating subtitle service
+## Implemented in this phase
+- Android app screen with microphone and floating-overlay permission flow
+- Foreground microphone service with an ongoing notification
+- Mandarin (zh-CN) speech recognition using the speech recognition service installed on the phone
+- Chinese-to-English translation using the on-device Google ML Kit translation model
+- Floating overlay that displays translated speech
 
-## Not yet implemented
-- TikTok/internal playback audio capture
-- Streaming Mandarin ASR
-- Incremental Chinese-to-English translation
-- Updating overlay with translated chunks
+## Important limitations
+- This prototype listens through the phone microphone. To test with TikTok, play the video aloud so the microphone can hear it.
+- It does **not** capture TikTok's internal audio stream yet. Android playback capture requires a separate MediaProjection consent flow and may be blocked by TikTok or device audio policy.
+- Speech recognition quality and latency depend on the phone's installed recognition provider, internet availability, speaker volume and background noise.
+- The first translation model download requires internet. After the model is downloaded, ML Kit translation runs on-device.
+- This is an early prototype and has not yet been tested on a physical device. It is not a production-ready app.
 
-## Open
-Open the `LinguaLive` folder in Android Studio and allow Gradle sync. A compatible Android SDK (API 35) is required. Build APK from **Build > Build Bundle(s) / APK(s) > Build APK(s)**.
+## Build
+The GitHub Actions workflow builds a debug APK. Open the latest successful workflow run in the repository's **Actions** tab and download the `LinguaLive-debug-apk` artifact.
 
+## Test on an Android phone
+1. Install the debug APK.
+2. Open LinguaLive and grant **Display over other apps** permission.
+3. Tap **Start microphone translation** and grant microphone permission.
+4. Play a Mandarin video aloud on another device or through the phone speaker.
+5. Wait for the Chinese-to-English model to download, then check the floating subtitle.
+6. Tap **Stop translation** in LinguaLive to stop listening and remove the overlay.
 
-## Permissions
-Android overlay permission is required for the demo overlay. Capturing playback audio later will require Android's MediaProjection consent flow and is subject to the source app's audio-capture policy. Microphone capture is a fallback where supported and must be user-enabled.
+## Next development stage
+Improve partial-result handling and latency, test on the target Android device, then investigate Android MediaProjection playback capture as an optional input where the source app permits it.

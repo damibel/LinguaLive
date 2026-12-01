@@ -41,11 +41,11 @@ class MainActivity : ComponentActivity() {
                 Surface(color = Color(0xFF101319), modifier = Modifier.fillMaxSize()) {
                     Column(Modifier.fillMaxSize().padding(24.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
                         Text("LinguaLive", style = MaterialTheme.typography.headlineLarge, color = Color.White)
-                        Text("Translate speech and subtitles into English", color = Color(0xFFB7C2CB))
+                        Text("Watch naturally. Understand instantly.", color = Color(0xFFB7C2CB))
                         Card(colors = CardDefaults.cardColors(containerColor = Color(0xFF1B2228)), shape = RoundedCornerShape(20.dp)) {
                             Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                                Text("Screen subtitle translation", style = MaterialTheme.typography.titleMedium, color = Color.White)
-                                Text("Reads visible subtitles with OCR, identifies their language and translates them into English. This mode needs screen-capture permission.", color = Color(0xFFD8E0E5))
+                                Text("LIVE SCREEN TRANSLATION", style = MaterialTheme.typography.labelLarge, color = Color(0xFF80CBC4))
+                                Text("Translate subtitles appearing in videos and apps into English. LinguaLive reads visible text, detects its language and displays an English overlay. Screen-capture permission is required.", color = Color(0xFFD8E0E5))
                                 Button(onClick = {
                                                     if (!Settings.canDrawOverlays(this@MainActivity)) {
                                         startActivity(Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:$packageName")))
@@ -54,7 +54,7 @@ class MainActivity : ComponentActivity() {
                                         screenCaptureLauncher.launch(manager.createScreenCaptureIntent())
                                     }
                                 }, modifier = Modifier.fillMaxWidth()) {
-                                    Text("Start screen subtitle translation")
+                                    Text("Start live subtitle translation")
                                 }
                                 Button(onClick = {
                                     stopService(Intent(this@MainActivity, ScreenSubtitleService::class.java))
@@ -65,7 +65,7 @@ class MainActivity : ComponentActivity() {
                         }
                         Card(colors = CardDefaults.cardColors(containerColor = Color(0xFF1B2228)), shape = RoundedCornerShape(20.dp)) {
                             Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                                Text("Voice translation", style = MaterialTheme.typography.titleMedium, color = Color.White)
+                                Text("VOICE TRANSLATION", style = MaterialTheme.typography.labelLarge, color = Color(0xFF80CBC4))
                                 Text("Microphone mode listens for Mandarin speech and translates it to English. It does not capture TikTok's internal audio.", color = Color(0xFFD8E0E5))
                                 Button(onClick = {
                                     if (!Settings.canDrawOverlays(this@MainActivity)) {
@@ -85,7 +85,7 @@ class MainActivity : ComponentActivity() {
                                 }
                             }
                         }
-                        Text("Screen translation currently scans visible text about once per second. OCR and translation support depend on installed ML models and the text's language/script; screen capture may be blocked by some apps.", color = Color(0xFF8D9AA5), style = MaterialTheme.typography.bodySmall)
+                        Text("Best results: keep subtitles visible and unobstructed. Script and language coverage is expanding; some writing systems and protected video apps are not yet supported.", color = Color(0xFF8D9AA5), style = MaterialTheme.typography.bodySmall)
                     }
                 }
             }

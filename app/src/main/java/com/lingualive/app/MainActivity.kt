@@ -1,8 +1,7 @@
 package com.lingualive.app
 
-import android.Manifest
 import android.content.Intent
-import android.content.pm.PackageManager
+import android.media.projection.MediaProjectionManager
 import android.net.Uri
 import android.os.Bundle
 import android.provider.Settings
@@ -24,48 +23,72 @@ class MainActivity : ComponentActivity() {
             if (granted && Settings.canDrawOverlays(this)) startLiveService()
         }
 
+    private val screenCaptureLauncher =
+        registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
+            if (result.resultCode == RESULT_OK && result.data != null) {
+                val serviceIntent = Intent(this, ScreenSubtitleService::class.java).apply {
+                    putExtra(ScreenSubtitleService.EXTRA_RESULT_CODE, result.resultCode)
+                    putExtra(ScreenSubtitleService.EXTRA_RESULT_DATA, result.data)
+                }
+                ContextCompat.startForegroundService(this, serviceIntent)
+            }
+        }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContent {
             MaterialTheme(colorScheme = darkColorScheme()) {
                 Surface(color = Color(0xFF101319), modifier = Modifier.fillMaxSize()) {
                     var overlayEnabled by remember { mutableStateOf(Settings.canDrawOverlays(this@MainActivity)) }
-                    Column(Modifier.fillMaxSize().padding(24.dp), verticalArrangement = Arrangement.spacedBy(18.dp)) {
+                    Column(Modifier.fillMaxSize().padding(24.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
                         Text("LinguaLive", style = MaterialTheme.typography.headlineLarge, color = Color.White)
-                        Text("Chinese speech → English subtitles", color = Color(0xFFB7C2CB))
+                        Text("Translate speech and subtitles into English", color = Color(0xFFB7C2CB))
                         Card(colors = CardDefaults.cardColors(containerColor = Color(0xFF1B2228)), shape = RoundedCornerShape(20.dp)) {
                             Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                                Text("Live translation prototype", style = MaterialTheme.typography.titleMedium, color = Color.White)
-                                Text("This phase listens through your phone microphone, recognizes Mandarin speech and translates it into English. It does not yet capture TikTok's internal audio directly.", color = Color(0xFFD8E0E5))
+                                Text("Screen subtitle translation", style = MaterialTheme.typography.titleMedium, color = Color.White)
+                                Text("Reads visible subtitles with OCR, identifies their language and translates them into English. This mode needs screen-capture permission.", color = Color(0xFFD8E0E5))
+                                Button(onClick = {
+                                    overlayEnabled = Settings.canDrawOverlays(this@MainActivity)
+                                    if (!overlayEnabled) {
+                                        startActivity(Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:$packageName")))
+                                    } else {
+                                        val manager = getSystemService(MEDIA_PROJECTION_SERVICE) as MediaProjectionManager
+                                        screenCaptureLauncher.launch(manager.createScreenCaptureIntent())
+                                    }
+                                }, modifier = Modifier.fillMaxWidth()) {
+                                    Text("Start screen subtitle translation")
+                                }
+                                Button(onClick = {
+                                    stopService(Intent(this@MainActivity, ScreenSubtitleService::class.java))
+                                }, modifier = Modifier.fillMaxWidth()) {
+                                    Text("Stop screen translation")
+                                }
                             }
                         }
-                        Text("Step 1 · Allow floating subtitles", color = Color(0xFF6EE7C8), style = MaterialTheme.typography.titleMedium)
-                        Button(onClick = {
-                            if (!Settings.canDrawOverlays(this@MainActivity)) {
-                                startActivity(Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:$packageName")))
+                        Card(colors = CardDefaults.cardColors(containerColor = Color(0xFF1B2228)), shape = RoundedCornerShape(20.dp)) {
+                            Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                                Text("Voice translation", style = MaterialTheme.typography.titleMedium, color = Color.White)
+                                Text("Microphone mode listens for Mandarin speech and translates it to English. It does not capture TikTok's internal audio.", color = Color(0xFFD8E0E5))
+                                Button(onClick = {
+                                    overlayEnabled = Settings.canDrawOverlays(this@MainActivity)
+                                    if (!overlayEnabled) {
+                                        startActivity(Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:$packageName")))
+                                    } else if (androidx.core.content.ContextCompat.checkSelfPermission(this@MainActivity, android.Manifest.permission.RECORD_AUDIO) == android.content.pm.PackageManager.PERMISSION_GRANTED) {
+                                        startLiveService()
+                                    } else {
+                                        audioPermissionLauncher.launch(android.Manifest.permission.RECORD_AUDIO)
+                                    }
+                                }, modifier = Modifier.fillMaxWidth()) {
+                                    Text("Start microphone translation")
+                                }
+                                Button(onClick = {
+                                    stopService(Intent(this@MainActivity, SubtitleOverlayService::class.java))
+                                }, modifier = Modifier.fillMaxWidth()) {
+                                    Text("Stop microphone translation")
+                                }
                             }
-                            overlayEnabled = Settings.canDrawOverlays(this@MainActivity)
-                        }, modifier = Modifier.fillMaxWidth()) {
-                            Text(if (overlayEnabled) "Overlay permission enabled" else "Grant overlay permission")
                         }
-                        Button(onClick = {
-                            overlayEnabled = Settings.canDrawOverlays(this@MainActivity)
-                            if (!overlayEnabled) {
-                                startActivity(Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:$packageName")))
-                            } else if (ContextCompat.checkSelfPermission(this@MainActivity, Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED) {
-                                startLiveService()
-                            } else {
-                                audioPermissionLauncher.launch(Manifest.permission.RECORD_AUDIO)
-                            }
-                        }, modifier = Modifier.fillMaxWidth()) {
-                            Text("Start microphone translation")
-                        }
-                        Button(onClick = { stopService(Intent(this@MainActivity, SubtitleOverlayService::class.java)) }, modifier = Modifier.fillMaxWidth()) {
-                            Text("Stop translation")
-                        }
-                        Text("Status: ${if (overlayEnabled) "Overlay permission enabled" else "Overlay permission needed"}", color = Color(0xFFB7C2CB))
-                        Spacer(Modifier.weight(1f))
-                        Text("Recognition speed and accuracy depend on your phone's speech service, microphone sound and internet connection. Keep TikTok playing aloud near the phone.", color = Color(0xFF8D9AA5), style = MaterialTheme.typography.bodySmall)
+                        Text("Screen translation currently scans visible text about once per second. OCR and translation support depend on installed ML models and the text's language/script; screen capture may be blocked by some apps.", color = Color(0xFF8D9AA5), style = MaterialTheme.typography.bodySmall)
                     }
                 }
             }

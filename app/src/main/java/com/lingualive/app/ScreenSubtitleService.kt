@@ -26,6 +26,9 @@ import com.google.mlkit.vision.common.InputImage
 import com.google.mlkit.vision.text.TextRecognition
 import com.google.mlkit.vision.text.latin.TextRecognizerOptions
 import com.google.mlkit.vision.text.chinese.ChineseTextRecognizerOptions
+import com.google.mlkit.vision.text.japanese.JapaneseTextRecognizerOptions
+import com.google.mlkit.vision.text.korean.KoreanTextRecognizerOptions
+import com.google.mlkit.vision.text.devanagari.DevanagariTextRecognizerOptions
 import com.google.mlkit.nl.translate.Translation
 import com.google.mlkit.nl.translate.Translator
 import com.google.mlkit.nl.translate.TranslatorOptions
@@ -42,6 +45,9 @@ class ScreenSubtitleService : Service() {
     private var panel: TextView? = null
     private val latinOcr = TextRecognition.getClient(TextRecognizerOptions.DEFAULT_OPTIONS)
     private val chineseOcr = TextRecognition.getClient(ChineseTextRecognizerOptions.Builder().build())
+    private val japaneseOcr = TextRecognition.getClient(JapaneseTextRecognizerOptions.Builder().build())
+    private val koreanOcr = TextRecognition.getClient(KoreanTextRecognizerOptions.Builder().build())
+    private val devanagariOcr = TextRecognition.getClient(DevanagariTextRecognizerOptions.Builder().build())
     private val languageId = LanguageIdentification.getClient()
     private var translator: Translator? = null
     private var translatorLanguage: String? = null
@@ -184,17 +190,37 @@ class ScreenSubtitleService : Service() {
         Tasks.whenAllComplete(listOf(latinTask, chineseTask)).addOnCompleteListener {
             val latinText = if (latinTask.isSuccessful) latinTask.result.text else ""
             val chineseText = if (chineseTask.isSuccessful) chineseTask.result.text else ""
-            val lines = extractBottomLines(latinTask, chineseTask, subtitleRegion.height)
-            subtitleRegion.recycle()
-            frameBusy = false
+            val firstPass = extractBottomLines(latinTask, chineseTask, subtitleRegion.height)
+                .ifBlank { chooseText(latinText, chineseText) }
+                .replace(Regex("\\s+"), " ").trim()
 
-            val candidate = lines.ifBlank { chooseText(latinText, chineseText) }
-                .replace(Regex("\\s+"), " ")
-                .trim()
-            if (candidate.isNotBlank() && !candidate.equals(lastScreenText, ignoreCase = true)) {
-                lastScreenText = candidate
-                translateVisibleText(candidate)
+            if (firstPass.isNotBlank()) {
+                subtitleRegion.recycle()
+                finishRecognition(firstPass)
+            } else {
+                // Try other script engines only when the fast pass finds no text.
+                val japaneseTask = japaneseOcr.process(input)
+                val koreanTask = koreanOcr.process(input)
+                val devanagariTask = devanagariOcr.process(input)
+                Tasks.whenAllComplete(listOf(japaneseTask, koreanTask, devanagariTask)).addOnCompleteListener {
+                    val fallback = listOf(japaneseTask, koreanTask, devanagariTask)
+                        .filter { it.isSuccessful }
+                        .map { it.result.text.trim() }
+                        .filter { it.isNotBlank() }
+                        .maxByOrNull { it.length }
+                        .orEmpty()
+                    subtitleRegion.recycle()
+                    finishRecognition(fallback)
+                }
             }
+        }
+    }
+
+    private fun finishRecognition(candidate: String) {
+        frameBusy = false
+        if (candidate.isNotBlank() && !candidate.equals(lastScreenText, ignoreCase = true)) {
+            lastScreenText = candidate
+            translateVisibleText(candidate)
         }
     }
 
@@ -271,6 +297,9 @@ class ScreenSubtitleService : Service() {
         translator = null
         latinOcr.close()
         chineseOcr.close()
+        japaneseOcr.close()
+        koreanOcr.close()
+        devanagariOcr.close()
         languageId.close()
         panel?.let { runCatching { windowManager?.removeView(it) } }
         panel = null

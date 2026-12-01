@@ -2,6 +2,7 @@
     <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MICROPHONE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PROJECTION" />
     <uses-permission android:name="android.permission.RECORD_AUDIO" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <application android:theme="@android:style/Theme.Material.Light.NoActionBar" android:label="LinguaLive" android:allowBackup="false">
@@ -12,5 +13,6 @@
             </intent-filter>
         </activity>
         <service android:name=".SubtitleOverlayService" android:exported="false" android:foregroundServiceType="microphone" />
+        <service android:name=".ScreenSubtitleService" android:exported="false" android:foregroundServiceType="mediaProjection" />
     </application>
 </manifest>

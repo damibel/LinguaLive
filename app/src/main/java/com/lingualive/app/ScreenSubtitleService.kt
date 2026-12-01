@@ -171,7 +171,7 @@ class ScreenSubtitleService : Service() {
         val input = InputImage.fromBitmap(bitmap, 0)
         val latinTask = latinOcr.process(input)
         val chineseTask = chineseOcr.process(input)
-        Tasks.whenAllComplete(latinTask, chineseTask).addOnCompleteListener {
+        Tasks.whenAllComplete(listOf(latinTask, chineseTask)).addOnCompleteListener {
             val latinText = if (latinTask.isSuccessful) latinTask.result.text else ""
             val chineseText = if (chineseTask.isSuccessful) chineseTask.result.text else ""
             val lines = extractBottomLines(latinTask, chineseTask)

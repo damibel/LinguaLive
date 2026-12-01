@@ -1,31 +1,40 @@
-# LinguaLive Android prototype (v0.2)
+# LinguaLive Android prototype (v0.3)
 
-LinguaLive is an Android prototype for turning spoken Mandarin into English subtitles.
+LinguaLive is an Android prototype with two translation modes that display English text in a floating overlay.
 
-## Implemented in this phase
-- Android app screen with microphone and floating-overlay permission flow
-- Foreground microphone service with an ongoing notification
-- Mandarin (zh-CN) speech recognition using the speech recognition service installed on the phone
-- Chinese-to-English translation using the on-device Google ML Kit translation model
-- Floating overlay that displays translated speech
+## Screen subtitle translation (new prototype)
+- Requests Android's screen-capture consent before reading screen frames
+- Uses OCR to scan visible text, focusing on the lower half of the screen where subtitles commonly appear
+- Uses Latin-script and Chinese OCR models as an initial script coverage
+- Detects the language and translates non-English text to English using on-device ML Kit translation
+- Scans about once per second to reduce repeated work and overlay flicker
+
+## Voice translation
+- Microphone-based Mandarin recognition using the phone's speech service
+- Chinese-to-English translation using ML Kit
 
 ## Important limitations
-- This prototype listens through the phone microphone. To test with TikTok, play the video aloud so the microphone can hear it.
-- It does **not** capture TikTok's internal audio stream yet. Android playback capture requires a separate MediaProjection consent flow and may be blocked by TikTok or device audio policy.
-- Speech recognition quality and latency depend on the phone's installed recognition provider, internet availability, speaker volume and background noise.
-- The first translation model download requires internet. After the model is downloaded, ML Kit translation runs on-device.
-- This is an early prototype and has not yet been tested on a physical device. It is not a production-ready app.
+- Screen OCR is an early prototype. It currently has Latin and Chinese OCR, not full support for every script/language; Japanese, Korean and other scripts may not be recognized reliably yet.
+- OCR and translation cannot guarantee perfect accuracy or subtitle timing. The scan interval is approximately one second plus OCR/model/translation latency, so it may lag.
+- Android screen capture requires the user's consent. Some apps may block capture or show black frames for protected content.
+- Screen capture is only for frames allowed by Android and the source app.
+- Voice mode listens through the microphone; it does not directly capture TikTok internal audio.
+- Translation models may need internet for their first download and then run on-device.
+- This prototype has not been verified on the user's physical phone for the new screen mode.
 
 ## Build
 The GitHub Actions workflow builds a debug APK. Open the latest successful workflow run in the repository's **Actions** tab and download the `LinguaLive-debug-apk` artifact.
 
-## Test on an Android phone
-1. Install the debug APK.
+## Test screen subtitles
+1. Install the new APK.
 2. Open LinguaLive and grant **Display over other apps** permission.
-3. Tap **Start microphone translation** and grant microphone permission.
-4. Play a Mandarin video aloud on another device or through the phone speaker.
-5. Wait for the Chinese-to-English model to download, then check the floating subtitle.
-6. Tap **Stop translation** in LinguaLive to stop listening and remove the overlay.
+3. Tap **Start screen subtitle translation**.
+4. Approve Android's screen-capture prompt.
+5. Switch to the video/app with visible subtitles.
+6. Check the floating English translation. Stop screen translation from LinguaLive when finished.
 
-## Next development stage
-Improve partial-result handling and latency, test on the target Android device, then investigate Android MediaProjection playback capture as an optional input where the source app permits it.
+## Test microphone mode
+1. Grant microphone permission.
+2. Tap **Start microphone translation**.
+3. Play Mandarin speech aloud.
+4. Stop microphone translation when done.

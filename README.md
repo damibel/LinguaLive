@@ -1,4 +1,4 @@
-# LinguaLive Android prototype (v0.3)
+# LinguaLive Android prototype (v0.3.1)
 
 LinguaLive is an Android prototype with two translation modes that display English text in a floating overlay.
 
@@ -20,7 +20,7 @@ LinguaLive is an Android prototype with two translation modes that display Engli
 - Screen capture is only for frames allowed by Android and the source app.
 - Voice mode listens through the microphone; it does not directly capture TikTok internal audio.
 - Translation models may need internet for their first download and then run on-device.
-- This prototype has not been verified on the user's physical phone for the new screen mode.
+- This screen mode was compile-tested in GitHub Actions and APK inspected, but it has not been run on a real phone or Android emulator. Runtime speed, screen-capture compatibility, OCR quality, and subtitle timing are still unverified.
 
 ## Build
 The GitHub Actions workflow builds a debug APK. Open the latest successful workflow run in the repository's **Actions** tab and download the `LinguaLive-debug-apk` artifact.

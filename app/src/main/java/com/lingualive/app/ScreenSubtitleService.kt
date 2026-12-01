@@ -24,6 +24,7 @@ import com.google.android.gms.tasks.Tasks
 import com.google.mlkit.nl.languageid.LanguageIdentification
 import com.google.mlkit.vision.common.InputImage
 import com.google.mlkit.vision.text.TextRecognition
+import com.google.mlkit.vision.text.Text
 import com.google.mlkit.vision.text.latin.TextRecognizerOptions
 import com.google.mlkit.vision.text.chinese.ChineseTextRecognizerOptions
 import com.google.mlkit.vision.text.japanese.JapaneseTextRecognizerOptions
@@ -177,43 +178,72 @@ class ScreenSubtitleService : Service() {
     }
 
     private fun readScreen(bitmap: Bitmap) {
-        // Subtitle text is usually in the lower part of a video. Cropping first
-        // reduces OCR work and avoids reading most app controls and status text.
-        val cropTop = (bitmap.height * SUBTITLE_REGION_TOP).toInt().coerceIn(0, bitmap.height - 1)
-        val cropHeight = bitmap.height - cropTop
-        val subtitleRegion = Bitmap.createBitmap(bitmap, 0, cropTop, bitmap.width, cropHeight)
+        // Restrict OCR to the central lower video area where captions normally appear.
+        val left = (bitmap.width * 0.06f).toInt()
+        val top = (bitmap.height * SUBTITLE_REGION_TOP).toInt()
+        val right = (bitmap.width * 0.94f).toInt()
+        val bottom = (bitmap.height * SUBTITLE_REGION_BOTTOM).toInt()
+        val subtitleRegion = Bitmap.createBitmap(bitmap, left, top,
+            (right - left).coerceAtLeast(1), (bottom - top).coerceAtLeast(1))
         bitmap.recycle()
 
         val input = InputImage.fromBitmap(subtitleRegion, 0)
         val latinTask = latinOcr.process(input)
         val chineseTask = chineseOcr.process(input)
         Tasks.whenAllComplete(listOf(latinTask, chineseTask)).addOnCompleteListener {
-            val latinText = if (latinTask.isSuccessful) latinTask.result.text else ""
-            val chineseText = if (chineseTask.isSuccessful) chineseTask.result.text else ""
-            val firstPass = extractBottomLines(latinTask, chineseTask, subtitleRegion.height)
-                .ifBlank { chooseText(latinText, chineseText) }
-                .replace(Regex("\\s+"), " ").trim()
-
+            val firstPass = extractSubtitleLines(
+                listOfNotNull(
+                    if (latinTask.isSuccessful) latinTask.result else null,
+                    if (chineseTask.isSuccessful) chineseTask.result else null
+                ), subtitleRegion.width, subtitleRegion.height
+            )
             if (firstPass.isNotBlank()) {
                 subtitleRegion.recycle()
                 finishRecognition(firstPass)
             } else {
-                // Try other script engines only when the fast pass finds no text.
+                // Fallback OCR uses the same position filter; it cannot read arbitrary UI text.
                 val japaneseTask = japaneseOcr.process(input)
                 val koreanTask = koreanOcr.process(input)
                 val devanagariTask = devanagariOcr.process(input)
                 Tasks.whenAllComplete(listOf(japaneseTask, koreanTask, devanagariTask)).addOnCompleteListener {
-                    val fallback = listOf(japaneseTask, koreanTask, devanagariTask)
-                        .filter { it.isSuccessful }
-                        .map { it.result.text.trim() }
-                        .filter { it.isNotBlank() }
-                        .maxByOrNull { it.length }
-                        .orEmpty()
+                    val fallback = extractSubtitleLines(
+                        listOfNotNull(
+                            if (japaneseTask.isSuccessful) japaneseTask.result else null,
+                            if (koreanTask.isSuccessful) koreanTask.result else null,
+                            if (devanagariTask.isSuccessful) devanagariTask.result else null
+                        ), subtitleRegion.width, subtitleRegion.height
+                    )
                     subtitleRegion.recycle()
                     finishRecognition(fallback)
                 }
             }
         }
+    }
+
+    private fun extractSubtitleLines(results: List<Text>, regionWidth: Int, regionHeight: Int): String {
+        val candidates = results.flatMap { it.textBlocks }.flatMap { it.lines }.mapNotNull { line ->
+            val box = line.boundingBox ?: return@mapNotNull null
+            val centreX = box.centerX().toFloat() / regionWidth
+            val centreY = box.centerY().toFloat() / regionHeight
+            val widthRatio = box.width().toFloat() / regionWidth
+            val heightRatio = box.height().toFloat() / regionHeight
+            if (centreX !in 0.18f..0.82f) return@mapNotNull null
+            if (centreY !in 0.12f..0.96f) return@mapNotNull null
+            if (widthRatio < 0.08f || heightRatio > 0.22f) return@mapNotNull null
+            line to box.centerY()
+        }.distinctBy { it.first.text.trim() }
+
+        if (candidates.isEmpty()) return ""
+        val lowestY = candidates.maxOf { it.second }
+        return candidates
+            .filter { lowestY - it.second <= regionHeight * 0.20f }
+            .sortedBy { it.second }
+            .map { it.first.text.trim() }
+            .filter { it.isNotBlank() }
+            .distinct()
+            .joinToString(" ")
+            .replace(Regex("\\s+"), " ")
+            .trim()
     }
 
     private fun finishRecognition(candidate: String) {
@@ -313,7 +343,8 @@ class ScreenSubtitleService : Service() {
         const val EXTRA_RESULT_DATA = "screen_result_data"
         private const val CHANNEL = "lingualive_screen_ocr"
         private const val NOTIFICATION_ID = 22
-        private const val SUBTITLE_REGION_TOP = 0.56f
+        private const val SUBTITLE_REGION_TOP = 0.62f
+        private const val SUBTITLE_REGION_BOTTOM = 0.96f
         private const val FRAME_INTERVAL_MS = 850L
     }
 }

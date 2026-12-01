@@ -39,7 +39,6 @@ class MainActivity : ComponentActivity() {
         setContent {
             MaterialTheme(colorScheme = darkColorScheme()) {
                 Surface(color = Color(0xFF101319), modifier = Modifier.fillMaxSize()) {
-                    var overlayEnabled by remember { mutableStateOf(Settings.canDrawOverlays(this@MainActivity)) }
                     Column(Modifier.fillMaxSize().padding(24.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
                         Text("LinguaLive", style = MaterialTheme.typography.headlineLarge, color = Color.White)
                         Text("Translate speech and subtitles into English", color = Color(0xFFB7C2CB))
@@ -48,8 +47,7 @@ class MainActivity : ComponentActivity() {
                                 Text("Screen subtitle translation", style = MaterialTheme.typography.titleMedium, color = Color.White)
                                 Text("Reads visible subtitles with OCR, identifies their language and translates them into English. This mode needs screen-capture permission.", color = Color(0xFFD8E0E5))
                                 Button(onClick = {
-                                    overlayEnabled = Settings.canDrawOverlays(this@MainActivity)
-                                    if (!overlayEnabled) {
+                                                    if (!Settings.canDrawOverlays(this@MainActivity)) {
                                         startActivity(Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:$packageName")))
                                     } else {
                                         val manager = getSystemService(MEDIA_PROJECTION_SERVICE) as MediaProjectionManager
@@ -70,8 +68,7 @@ class MainActivity : ComponentActivity() {
                                 Text("Voice translation", style = MaterialTheme.typography.titleMedium, color = Color.White)
                                 Text("Microphone mode listens for Mandarin speech and translates it to English. It does not capture TikTok's internal audio.", color = Color(0xFFD8E0E5))
                                 Button(onClick = {
-                                    overlayEnabled = Settings.canDrawOverlays(this@MainActivity)
-                                    if (!overlayEnabled) {
+                                    if (!Settings.canDrawOverlays(this@MainActivity)) {
                                         startActivity(Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:$packageName")))
                                     } else if (androidx.core.content.ContextCompat.checkSelfPermission(this@MainActivity, android.Manifest.permission.RECORD_AUDIO) == android.content.pm.PackageManager.PERMISSION_GRANTED) {
                                         startLiveService()

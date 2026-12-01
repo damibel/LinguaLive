@@ -27,9 +27,9 @@ import com.google.mlkit.vision.text.TextRecognition
 import com.google.mlkit.vision.text.latin.TextRecognizerOptions
 import com.google.mlkit.vision.text.chinese.ChineseTextRecognizerOptions
 import com.google.mlkit.nl.translate.Translation
-import com.google.mlkit.translate.Translator
-import com.google.mlkit.translate.TranslatorOptions
-import com.google.mlkit.translate.TranslateLanguage
+import com.google.mlkit.nl.translate.Translator
+import com.google.mlkit.nl.translate.TranslatorOptions
+import com.google.mlkit.nl.translate.TranslateLanguage
 import java.nio.ByteBuffer
 
 /** Screen capture OCR prototype. Captures user-approved screen frames and translates subtitle text. */

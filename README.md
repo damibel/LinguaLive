@@ -1,13 +1,15 @@
-# LinguaLive Android prototype (v0.3.2)
+# LinguaLive Android prototype (v0.3.3)
 
 LinguaLive is an Android prototype with two translation modes that display English text in a floating overlay.
 
 ## Screen subtitle translation (new prototype)
 - Requests Android's screen-capture consent before reading screen frames
 - Uses OCR to scan visible text, focusing on the lower half of the screen where subtitles commonly appear
-- Uses Latin-script and Chinese OCR models as an initial script coverage
+- Uses Latin-script and Chinese OCR models; other writing systems are not yet integrated
 - Detects the language and translates non-English text to English using on-device ML Kit translation
-- Scans about once per second to reduce repeated work and overlay flicker
+- Crops the lower 44% of the screen before OCR to reduce processing and ignore much of the app interface
+- Places the floating translation panel closer to the lower subtitle area
+- Uses an approximately 850 ms minimum interval between OCR starts; actual updates take longer because OCR and translation also need processing time
 
 ## Voice translation
 - Microphone-based Mandarin recognition using the phone's speech service

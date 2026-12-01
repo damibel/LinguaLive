@@ -139,16 +139,16 @@ class ScreenSubtitleService : Service() {
             }
             readScreen(bitmap)
         }, handler)
-        virtualDisplay = projection?.createVirtualDisplay(
-            "LinguaLiveScreenOCR", screenWidth, screenHeight, density,
-            android.hardware.display.DisplayManager.VIRTUAL_DISPLAY_FLAG_AUTO_MIRROR,
-            imageReader?.surface, null, handler
-        )
         projection?.registerCallback(object : MediaProjection.Callback() {
             override fun onStop() {
                 stopSelf()
             }
         }, handler)
+        virtualDisplay = projection?.createVirtualDisplay(
+            "LinguaLiveScreenOCR", screenWidth, screenHeight, density,
+            android.hardware.display.DisplayManager.VIRTUAL_DISPLAY_FLAG_AUTO_MIRROR,
+            imageReader?.surface, null, handler
+        )
         show("LinguaLive\nReading on-screen subtitles…")
     }
 

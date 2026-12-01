@@ -1,22 +1,23 @@
-# LinguaLive Android prototype (v0.3.3)
+# LinguaLive Android prototype (v0.4.0)
 
 LinguaLive is an Android prototype with two translation modes that display English text in a floating overlay.
 
 ## Screen subtitle translation (new prototype)
 - Requests Android's screen-capture consent before reading screen frames
 - Uses OCR to scan visible text, focusing on the lower half of the screen where subtitles commonly appear
-- Uses Latin-script and Chinese OCR models; other writing systems are not yet integrated
+- Supports Latin, Chinese, Japanese, Korean and Devanagari OCR. Japanese, Korean and Devanagari are fallback passes when the faster Latin/Chinese pass finds no text.
 - Detects the language and translates non-English text to English using on-device ML Kit translation
 - Crops the lower 44% of the screen before OCR to reduce processing and ignore much of the app interface
 - Places the floating translation panel closer to the lower subtitle area
 - Uses an approximately 850 ms minimum interval between OCR starts; actual updates take longer because OCR and translation also need processing time
+- Runs the additional script engines only when the fast Latin/Chinese pass finds no text, to reduce phone workload
 
 ## Voice translation
 - Microphone-based Mandarin recognition using the phone's speech service
 - Chinese-to-English translation using ML Kit
 
 ## Important limitations
-- Screen OCR is an early prototype. It currently has Latin and Chinese OCR, not full support for every script/language; Japanese, Korean and other scripts may not be recognized reliably yet.
+- Screen OCR is an early prototype. It supports five script families, not every writing system. Arabic, Thai, Cyrillic and many others are not covered by these bundled OCR engines. Translation language coverage is also limited to languages supported by ML Kit.
 - OCR and translation cannot guarantee perfect accuracy or subtitle timing. The scan interval is approximately one second plus OCR/model/translation latency, so it may lag.
 - Android screen capture requires the user's consent. Some apps may block capture or show black frames for protected content.
 - Screen capture is only for frames allowed by Android and the source app.

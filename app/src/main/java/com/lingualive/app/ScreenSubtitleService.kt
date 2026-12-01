@@ -95,12 +95,15 @@ class ScreenSubtitleService : Service() {
             setBackgroundColor(0xDD171A20.toInt())
         }
         val params = WindowManager.LayoutParams(
-            WindowManager.LayoutParams.WRAP_CONTENT,
+            (resources.displayMetrics.widthPixels * 0.92f).toInt(),
             WindowManager.LayoutParams.WRAP_CONTENT,
             WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,
-            WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN or WindowManager.LayoutParams.FLAG_SECURE,
+            WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE or WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN or WindowManager.LayoutParams.FLAG_SECURE,
             PixelFormat.TRANSLUCENT
-        ).apply { gravity = Gravity.TOP or Gravity.CENTER_HORIZONTAL; y = 120 }
+        ).apply {
+            gravity = Gravity.TOP or Gravity.CENTER_HORIZONTAL
+            y = (resources.displayMetrics.heightPixels * 0.58f).toInt()
+        }
         runCatching { windowManager?.addView(panel, params) }
     }
 
@@ -168,17 +171,27 @@ class ScreenSubtitleService : Service() {
     }
 
     private fun readScreen(bitmap: Bitmap) {
-        val input = InputImage.fromBitmap(bitmap, 0)
+        // Subtitle text is usually in the lower part of a video. Cropping first
+        // reduces OCR work and avoids reading most app controls and status text.
+        val cropTop = (bitmap.height * SUBTITLE_REGION_TOP).toInt().coerceIn(0, bitmap.height - 1)
+        val cropHeight = bitmap.height - cropTop
+        val subtitleRegion = Bitmap.createBitmap(bitmap, 0, cropTop, bitmap.width, cropHeight)
+        bitmap.recycle()
+
+        val input = InputImage.fromBitmap(subtitleRegion, 0)
         val latinTask = latinOcr.process(input)
         val chineseTask = chineseOcr.process(input)
         Tasks.whenAllComplete(listOf(latinTask, chineseTask)).addOnCompleteListener {
             val latinText = if (latinTask.isSuccessful) latinTask.result.text else ""
             val chineseText = if (chineseTask.isSuccessful) chineseTask.result.text else ""
-            val lines = extractBottomLines(latinTask, chineseTask)
-            bitmap.recycle()
+            val lines = extractBottomLines(latinTask, chineseTask, subtitleRegion.height)
+            subtitleRegion.recycle()
             frameBusy = false
-            val candidate = lines.ifBlank { chooseText(latinText, chineseText) }.trim()
-            if (candidate.isNotBlank() && candidate != lastScreenText) {
+
+            val candidate = lines.ifBlank { chooseText(latinText, chineseText) }
+                .replace(Regex("\\s+"), " ")
+                .trim()
+            if (candidate.isNotBlank() && !candidate.equals(lastScreenText, ignoreCase = true)) {
                 lastScreenText = candidate
                 translateVisibleText(candidate)
             }
@@ -186,18 +199,19 @@ class ScreenSubtitleService : Service() {
     }
 
     private fun extractBottomLines(latinTask: com.google.android.gms.tasks.Task<com.google.mlkit.vision.text.Text>,
-                                 chineseTask: com.google.android.gms.tasks.Task<com.google.mlkit.vision.text.Text>): String {
+                                 chineseTask: com.google.android.gms.tasks.Task<com.google.mlkit.vision.text.Text>,
+                                 regionHeight: Int): String {
         val gathered = mutableListOf<Pair<Int, String>>()
         if (latinTask.isSuccessful) latinTask.result.textBlocks.forEach { block ->
             block.lines.forEach { line ->
                 val box = line.boundingBox
-                if (box != null && box.centerY() > screenHeight * 0.48) gathered.add(box.top to line.text)
+                if (box != null && box.centerY() > regionHeight * 0.08) gathered.add(box.top to line.text)
             }
         }
         if (chineseTask.isSuccessful) chineseTask.result.textBlocks.forEach { block ->
             block.lines.forEach { line ->
                 val box = line.boundingBox
-                if (box != null && box.centerY() > screenHeight * 0.48) gathered.add(box.top to line.text)
+                if (box != null && box.centerY() > regionHeight * 0.08) gathered.add(box.top to line.text)
             }
         }
         return gathered.sortedBy { it.first }.map { it.second }.distinct().joinToString(" ")
@@ -270,6 +284,7 @@ class ScreenSubtitleService : Service() {
         const val EXTRA_RESULT_DATA = "screen_result_data"
         private const val CHANNEL = "lingualive_screen_ocr"
         private const val NOTIFICATION_ID = 22
-        private const val FRAME_INTERVAL_MS = 1000L
+        private const val SUBTITLE_REGION_TOP = 0.56f
+        private const val FRAME_INTERVAL_MS = 850L
     }
 }

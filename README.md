@@ -1,4 +1,4 @@
-# LinguaLive Android prototype (v0.3.1)
+# LinguaLive Android prototype (v0.3.2)
 
 LinguaLive is an Android prototype with two translation modes that display English text in a floating overlay.
 
@@ -23,6 +23,7 @@ LinguaLive is an Android prototype with two translation modes that display Engli
 - This screen mode was compile-tested in GitHub Actions and APK inspected, but it has not been run on a real phone or Android emulator. Runtime speed, screen-capture compatibility, OCR quality, and subtitle timing are still unverified.
 
 ## Build
+- APK contains ARM (32-bit and 64-bit) native binaries only to reduce size; this covers most Android phones and excludes x86 emulators.
 The GitHub Actions workflow builds a debug APK. Open the latest successful workflow run in the repository's **Actions** tab and download the `LinguaLive-debug-apk` artifact.
 
 ## Test screen subtitles
